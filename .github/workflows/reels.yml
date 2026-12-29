@@ -32,6 +32,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ vars.ENGINE_REPO || 'Adhaychavanke/page-engine' }}
+          ref: ${{ vars.ENGINE_REF || 'stable' }}   # live Pages use the tested engine version
           path: engine
       - name: Is a reel due?
         id: due
