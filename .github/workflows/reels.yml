@@ -1,0 +1,65 @@
+name: Reels
+
+# Runs at minutes 07, 22, 37 and 52 of every hour. A quick check (a few seconds) decides whether one of
+# this Page's slots in page.json is due; only then does it install the tools and make a reel.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "normal / test (3 sample reels into reel_test/, post nothing) / now (post one now)"
+        default: "test"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reels-${{ github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    if: ${{ !endsWith(github.repository, '-template') }}   # the templates themselves never run
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODE: ${{ github.event.inputs.mode || 'normal' }}
+      PAGE_DIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Get the shared engine
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.ENGINE_REPO || 'Adhaychavanke/page-engine' }}
+          path: engine
+      - name: Is a reel due?
+        id: due
+        run: python3 engine/due.py
+      - if: steps.due.outputs.go == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: engine/requirements.txt
+      - if: steps.due.outputs.go == 'true'
+        run: which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - if: steps.due.outputs.go == 'true'
+        run: pip install -r engine/requirements.txt
+      - if: steps.due.outputs.go == 'true'
+        run: python -u engine/reel_bot.py
+        env:
+          META_TOKEN: ${{ secrets.META_TOKEN }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+          GOOGLE_SERVICE_ACCOUNT: ${{ secrets.GOOGLE_SERVICE_ACCOUNT }}
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      - name: Save progress
+        if: always() && steps.due.outputs.go == 'true'
+        run: |
+          git config user.name "reel-bot"
+          git config user.email "reel-bot@users.noreply.github.com"
+          for f in reel_state.json reel_used.txt reel_test; do [ -e "$f" ] && git add -A "$f"; done
+          git commit -m "reel bot" || echo "nothing to save"
+          git pull --rebase || true
+          git push

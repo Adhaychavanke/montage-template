@@ -1,0 +1,13 @@
+{
+  "name": "NEW PAGE NAME",
+  "page_id": "PUT THE FACEBOOK PAGE ID HERE",
+  "slots": ["00:07", "01:37", "02:37", "04:37", "06:37", "07:37", "09:37", "18:37", "19:37", "22:37"],
+  "clip_folder": "",
+  "prefer_folder": "",
+  "prefer_weight": 3,
+  "start_theme": 0,
+  "music_folder": "1eAU1bSGyVgAehLhCDpsUduzSAn2l4c8G",
+  "index_url": "https://raw.githubusercontent.com/Adhaychavanke/moneyyrefined-oldmoney/main/clips_index.json",
+  "used_urls": ["https://raw.githubusercontent.com/Adhaychavanke/moneyyrefined-oldmoney/main/reel_used.txt"],
+  "instagram": true
+}
